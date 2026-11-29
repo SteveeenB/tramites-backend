@@ -1,5 +1,7 @@
 package com.ufps.tramites.repository;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,4 +46,25 @@ public interface SolicitudCertificadoRepository extends JpaRepository<SolicitudC
            """)
     List<SolicitudCertificado> findBandejaPosgrados(@Param("estado") String estado,
                                                     @Param("cedula") String cedula);
+
+    // ── Reportes de gestión (ReporteService) ──────────────────────────────
+    @Query("""
+           SELECT COUNT(s) FROM SolicitudCertificado s
+           WHERE s.fechaGeneracion >= :desde AND s.fechaGeneracion < :hastaExclusivo
+           """)
+    long contarGenerados(@Param("desde") LocalDateTime desde,
+                         @Param("hastaExclusivo") LocalDateTime hastaExclusivo);
+
+    /** [codigoTipo, labelTipo, cantidad, sumaCosto] de certificados pagados en [desde, hastaExclusivo). */
+    @Query("""
+           SELECT s.tipoCertificado, t.label, COUNT(s), COALESCE(SUM(s.costo), 0)
+           FROM SolicitudCertificado s
+           LEFT JOIN TipoCertificado t ON t.codigo = s.tipoCertificado
+           WHERE s.estado IN :estadosPagados
+             AND s.fechaPago >= :desde AND s.fechaPago < :hastaExclusivo
+           GROUP BY s.tipoCertificado, t.label
+           """)
+    List<Object[]> sumarPagadosPorTipo(@Param("estadosPagados") Collection<String> estadosPagados,
+                                       @Param("desde") LocalDateTime desde,
+                                       @Param("hastaExclusivo") LocalDateTime hastaExclusivo);
 }
