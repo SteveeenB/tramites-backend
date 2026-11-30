@@ -1,5 +1,8 @@
 package com.ufps.tramites.repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,5 +36,32 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
 
     @Query("SELECT s FROM Solicitud s WHERE s.tipo = 'GRADO' ORDER BY s.fechaSolicitud DESC")
     List<Solicitud> findAllGrado();
+
+    // ── Reportes de gestión (ReporteService) ──────────────────────────────
+    long countByEstadoNotIn(Collection<String> estados);
+
+    long countByTipoAndFechaSolicitudBetween(String tipo, LocalDate desde, LocalDate hasta);
+
+    /**
+     * Fila por solicitud decidida en [desde, hastaExclusivo): cédula del director,
+     * nombre del director, programa del estudiante (FK estudiante y, si falta,
+     * el programa del Usuario por cédula), fechaDecision, fechaEnRevision y
+     * fechaSolicitud. Solo trae esas columnas; el promedio se calcula en Java
+     * porque la resta de fechas no es portable entre MySQL y H2.
+     */
+    @Query("""
+           SELECT s.cedulaDirector, d.nombreCompleto, COALESCE(pe.nombre, pu.nombre),
+                  s.fechaDecision, s.fechaEnRevision, s.fechaSolicitud
+           FROM Solicitud s
+           LEFT JOIN s.estudiante e
+           LEFT JOIN e.programa pe
+           LEFT JOIN Usuario u ON u.cedula = s.cedula
+           LEFT JOIN u.programaAcademico pu
+           LEFT JOIN Usuario d ON d.cedula = s.cedulaDirector
+           WHERE s.cedulaDirector IS NOT NULL
+             AND s.fechaDecision >= :desde AND s.fechaDecision < :hastaExclusivo
+           """)
+    List<Object[]> findTiemposDecisionDirector(@Param("desde") LocalDateTime desde,
+                                               @Param("hastaExclusivo") LocalDateTime hastaExclusivo);
 }
 

@@ -95,7 +95,8 @@ public class SolicitudService {
 
     // FIX TP-201 (Johan Bueno, 07/10/2026): estados terminales que marcan
     // fechaCierre y aparecen en la lista de "cerradas" del historial.
-    private static final java.util.Set<String> ESTADOS_FINALES = java.util.Set.of(
+    // Público para que ReporteService cuente "solicitudes activas" con la misma definición.
+    public static final java.util.Set<String> ESTADOS_FINALES = java.util.Set.of(
             "APROBADA", "APROBADA_POSGRADOS",
             "RECHAZADA", "RECHAZADA_POSGRADOS");
 
