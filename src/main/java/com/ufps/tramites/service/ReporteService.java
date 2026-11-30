@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.time.ZoneId;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -170,7 +171,8 @@ public class ReporteService {
                     nombreDirector != null ? nombreDirector : cedulaDirector,
                     programa != null ? programa : "Sin programa"));
             a.solicitudes++;
-            a.minutos += Duration.between(inicio, fechaDecision).toMinutes();
+            ZoneId zona = clock.getZone();
+            a.minutos += Duration.between(inicio.atZone(zona), fechaDecision.atZone(zona)).toMinutes();
         }
 
         List<Map<String, Object>> resultado = new ArrayList<>();
