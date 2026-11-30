@@ -65,6 +65,12 @@ public class SolicitudController {
                             tipoProyecto, foto, actaSustentacion, certificadoIngles));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(422).body(error(e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            // TP-156: un archivo con formato o contenido no permitido llegaba
+            // como 500 «Internal Server Error». Ahora el estudiante recibe el
+            // motivo, igual que en POST /{id}/documentos. La transacción del
+            // service se revierte, así que no queda una solicitud a medias.
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(error("Error al procesar los archivos: " + e.getMessage()));
@@ -218,6 +224,31 @@ public class SolicitudController {
             return ResponseEntity.status(422).build();
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * GET /api/solicitudes/{id}/acta-estudiante
+     * TP-156: el estudiante descarga su propia acta de grado, solo si Posgrados
+     * ya la generó. No la genera ni marca al estudiante como graduado.
+     */
+    @PreAuthorize("hasRole('ESTUDIANTE')")
+    @GetMapping("/{id}/acta-estudiante")
+    public ResponseEntity<?> descargarActaEstudiante(@PathVariable Long id, Authentication auth) {
+        ResolvedPrincipal p = principalResolver.resolve(auth);
+        if (p == null || !p.isUsuario() || !solicitudService.perteneceAEstudiante(id, p.cedula())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error("No tiene acceso a esta solicitud"));
+        }
+        try {
+            byte[] contenido = solicitudService.obtenerActaParaEstudiante(id);
+            return ResponseEntity.ok()
+                    .header("Content-Disposition", "attachment; filename=\"acta-grado-" + id + ".pdf\"")
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(contenido);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error(e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(422).body(error(e.getMessage()));
         }
     }
 
