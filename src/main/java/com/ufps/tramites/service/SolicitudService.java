@@ -453,6 +453,7 @@ public class SolicitudService {
             map.put("tipo", s.getTipo());
             map.put("estado", s.getEstado());
             map.put("fechaSolicitud", s.getFechaSolicitud() != null ? s.getFechaSolicitud().toString() : null);
+            map.put("costo", s.getCosto());
             map.put("observaciones", s.getObservaciones());
 
             Usuario est = porCedula.get(s.getCedula());
