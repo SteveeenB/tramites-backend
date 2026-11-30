@@ -625,6 +625,8 @@ public class SolicitudService {
         map.put("fechaSolicitud", s.getFechaSolicitud() != null ? s.getFechaSolicitud().toString() : null);
         map.put("costo", s.getCosto());
         map.put("observaciones", s.getObservaciones());
+        map.put("fechaDecision", s.getFechaDecision() != null ? s.getFechaDecision().toString() : null);
+        map.put("observacionesDirector", s.getObservacionesDirector());
         map.put("liquidacion", construirLiquidacion(s));
         map.put("certificadoDisponible",
                 "APROBADA".equals(s.getEstado()) && "TERMINACION_MATERIAS".equals(s.getTipo()));
