@@ -32,8 +32,9 @@ import com.ufps.tramites.repository.SolicitudRepository;
  *    (es una foto actual, no depende del rango).
  *  - certificadosEmitidos: tp_solicitud_certificado con fechaGeneracion en el rango.
  *  - solicitudesGrado: tp_solicitud tipo GRADO con fechaSolicitud en el rango.
- *  - Ingresos de trámites (TERMINACION, GRADO, MODALIDAD_CEREMONIA): tp_pagos APROBADO
- *    por fechaActualizacion.
+ *  - Ingresos de trámites (TERMINACION, GRADO, MODALIDAD_CEREMONIA): tp_pagos APROBADO,
+ *    ubicados en el periodo por la fecha de creación del pago (fechaCreacion), que no
+ *    cambia; fechaActualizacion se mueve con cada reenvío del webhook de Wompi.
  *  - Ingresos de certificados: tp_solicitud_certificado (costo, fechaPago, estados pagados).
  *    El pago vía Wompi también deja una fila CERTIFICADO en tp_pagos, pero el pago
  *    directo (CertificadoService.simularPago) no; por eso la fuente única de certificados

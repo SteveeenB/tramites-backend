@@ -846,6 +846,11 @@ public class SolicitudService {
         r.put("cedula", cedulaReal);
         r.put("programa", est != null && est.getProgramaAcademico() != null ? est.getProgramaAcademico().getNombre() : "—");
         r.put("fechaAprobacion", s.getFechaSolicitud() != null ? s.getFechaSolicitud().toString() : "—");
+        // Hallazgo #24: fecha legible para la verificación pública. "fechaAprobacion"
+        // se conserva por compatibilidad; el frontend lee "fechaExpedicion".
+        LocalDate fechaExp = s.getFechaDecision() != null
+                ? s.getFechaDecision().toLocalDate() : s.getFechaSolicitud();
+        r.put("fechaExpedicion", formatearFechaVerificacion(fechaExp));
         r.put("mensaje", "Certificado válido y auténtico.");
         return r;
     }
@@ -869,8 +874,18 @@ public class SolicitudService {
         r.put("nombre", est != null ? est.getNombre() : "—");
         r.put("cedula", cedulaReal);
         r.put("programa", est != null && est.getProgramaAcademico() != null ? est.getProgramaAcademico().getNombre() : "—");
+        r.put("fechaExpedicion", formatearFechaVerificacion(
+                c.getFechaGeneracion() != null ? c.getFechaGeneracion().toLocalDate() : null));
         r.put("mensaje", "Constancia válida y auténtica.");
         return r;
+    }
+
+    private static final DateTimeFormatter FMT_FECHA_VERIFICACION =
+            DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", new Locale("es", "CO"));
+
+    /** «29 de noviembre de 2026»; "—" si no hay fecha (mismo vacío que el resto de la respuesta). */
+    private static String formatearFechaVerificacion(LocalDate fecha) {
+        return fecha != null ? fecha.format(FMT_FECHA_VERIFICACION) : "—";
     }
 
     private Map<String, Object> respuestaInvalida(String mensaje) {
@@ -908,6 +923,11 @@ public class SolicitudService {
         // Si el acta ya fue generada, devolver la versión guardada en disco
         Optional<byte[]> actaExistente = documentoService.obtenerActa(id);
         if (actaExistente.isPresent() && actaExistente.get() != null) {
+            // Actas generadas antes del fix quedaron con actaGenerada=false.
+            if (!s.isActaGenerada()) {
+                s.setActaGenerada(true);
+                solicitudRepository.save(s);
+            }
             return actaExistente.get();
         }
 
@@ -953,6 +973,8 @@ public class SolicitudService {
 
             // Vincular PDF al expediente digital
             documentoService.guardarActaComoDocumento(id, pdfBytes);
+            s.setActaGenerada(true);
+            solicitudRepository.save(s);
 
             return pdfBytes;
         } catch (IOException e) {
