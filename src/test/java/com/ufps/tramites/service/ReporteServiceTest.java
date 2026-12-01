@@ -135,6 +135,25 @@ class ReporteServiceTest {
         assertThat((BigDecimal) filas.get(2).get("total")).isEqualByComparingTo("13000");
     }
 
+    @Test
+    void ingresos_ubicaElPagoPorFechaCreacionAunqueElWebhookLoActualiceDespues() {
+        // Creado en noviembre; un reenvío del webhook de Wompi lo actualizó en diciembre.
+        Pago creadoEnNoviembre = pago("P7", "GRADO", 250_000_00L, "APROBADO", LocalDateTime.of(2026, 11, 28, 9, 0));
+        creadoEnNoviembre.setFechaActualizacion(LocalDateTime.of(2026, 12, 2, 16, 0));
+        em.persist(creadoEnNoviembre);
+        // Creado en octubre pero actualizado en noviembre: no es de noviembre.
+        Pago creadoEnOctubre = pago("P8", "TERMINACION", 150_000_00L, "APROBADO", LocalDateTime.of(2026, 10, 30, 9, 0));
+        creadoEnOctubre.setFechaActualizacion(LocalDateTime.of(2026, 11, 3, 10, 0));
+        em.persist(creadoEnOctubre);
+        em.flush();
+
+        Map<String, Object> r = service.generarResumen(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+
+        assertThat((BigDecimal) metricas(r).get("ingresos")).isEqualByComparingTo("250000");
+        assertThat(lista(r, "ingresosPorTramite")).extracting(f -> f.get("tramite"))
+                .containsExactly("Derechos de Grado");
+    }
+
     // ── Tiempos por director ────────────────────────────────────────────────
 
     @Test
