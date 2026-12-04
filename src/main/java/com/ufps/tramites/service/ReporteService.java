@@ -28,7 +28,8 @@ import com.ufps.tramites.repository.SolicitudRepository;
  * rango, nunca de findAll().
  *
  * Fuentes:
- *  - solicitudesActivas: tp_solicitud con estado fuera de SolicitudService.ESTADOS_FINALES
+ *  - solicitudesActivas: tp_solicitud de TIPOS_POSGRADOS en ESTADOS_ACTIVOS_POSGRADOS,
+ *    la misma definición de la tarjeta "En Proceso" de la bandeja de Posgrados
  *    (es una foto actual, no depende del rango).
  *  - certificadosEmitidos: tp_solicitud_certificado con fechaGeneracion en el rango.
  *  - solicitudesGrado: tp_solicitud tipo GRADO con fechaSolicitud en el rango.
@@ -104,7 +105,8 @@ public class ReporteService {
 
         Map<String, Object> metricas = new LinkedHashMap<>();
         metricas.put("solicitudesActivas",
-                solicitudRepository.countByEstadoNotIn(SolicitudService.ESTADOS_FINALES));
+                solicitudRepository.countByTipoInAndEstadoIn(
+                        SolicitudService.TIPOS_POSGRADOS, SolicitudService.ESTADOS_ACTIVOS_POSGRADOS));
         metricas.put("certificadosEmitidos",
                 certificadoRepository.contarGenerados(desdeTs, hastaExclusivo));
         metricas.put("solicitudesGrado",

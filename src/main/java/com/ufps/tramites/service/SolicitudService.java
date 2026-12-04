@@ -95,10 +95,14 @@ public class SolicitudService {
 
     // FIX TP-201 (Johan Bueno, 07/10/2026): estados terminales que marcan
     // fechaCierre y aparecen en la lista de "cerradas" del historial.
-    // Público para que ReporteService cuente "solicitudes activas" con la misma definición.
-    public static final java.util.Set<String> ESTADOS_FINALES = java.util.Set.of(
+    private static final java.util.Set<String> ESTADOS_FINALES = java.util.Set.of(
             "APROBADA", "APROBADA_POSGRADOS",
             "RECHAZADA", "RECHAZADA_POSGRADOS");
+
+    // Tarjeta "En Proceso" de la bandeja de Posgrados y "solicitudesActivas" de
+    // Reportes comparten esta definición para que siempre den el mismo número.
+    public static final List<String> TIPOS_POSGRADOS = List.of("TERMINACION_MATERIAS", "GRADO");
+    public static final java.util.Set<String> ESTADOS_ACTIVOS_POSGRADOS = java.util.Set.of("APROBADA_DIRECTOR");
 
     /** Centraliza la transición de estado: actualiza el campo, deja un
      *  rastro en historial_estado_solicitud y, si el nuevo estado es
@@ -1005,6 +1009,7 @@ public class SolicitudService {
                 .filter(s -> ESTADOS_BANDEJA_POSGRADOS.contains(s.getEstado()))
                 .collect(Collectors.toList());
         Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("enProceso", solicitudRepository.countByTipoInAndEstadoIn(TIPOS_POSGRADOS, ESTADOS_ACTIVOS_POSGRADOS));
         resp.put("terminacion", terminacion.stream().map(s -> enriquecerConEstudiante(s)).collect(Collectors.toList()));
         resp.put("grado", grado.stream().map(s -> enriquecerConEstudiante(s)).collect(Collectors.toList()));
         return resp;

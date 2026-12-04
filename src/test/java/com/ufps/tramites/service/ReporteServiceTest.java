@@ -69,6 +69,9 @@ class ReporteServiceTest {
         em.persist(solicitud("GRADO", "EN_REVISION", LocalDate.of(2026, 11, 16)));   // fuera
         em.persist(solicitud("TERMINACION_MATERIAS", "PENDIENTE_PAGO", LocalDate.of(2026, 11, 5)));
         em.persist(solicitud("TERMINACION_MATERIAS", "RECHAZADA_POSGRADOS", LocalDate.of(2026, 11, 5)));
+        // En Proceso de Posgrados = APROBADA_DIRECTOR en TERMINACION_MATERIAS o GRADO
+        em.persist(solicitud("GRADO", "APROBADA_DIRECTOR", LocalDate.of(2026, 10, 2)));  // fuera del mes, sí activa
+        em.persist(solicitud("TERMINACION_MATERIAS", "APROBADA_DIRECTOR", LocalDate.of(2026, 11, 9)));
         em.flush();
 
         Map<String, Object> r = service.generarResumen(null, null);
@@ -77,8 +80,10 @@ class ReporteServiceTest {
         assertThat(r.get("hasta")).isEqualTo("2026-11-15");
         Map<String, Object> m = metricas(r);
         assertThat(m.get("solicitudesGrado")).isEqualTo(2L);
-        // Activas = estados no finales, sin importar la fecha: 3 EN_REVISION + 1 PENDIENTE_PAGO
-        assertThat(m.get("solicitudesActivas")).isEqualTo(4L);
+        // Activas = mismo conteo que "En Proceso" de la bandeja (APROBADA_DIRECTOR de
+        // TERMINACION/GRADO), sin importar la fecha. EN_REVISION, PENDIENTE_PAGO y las
+        // finales no cuentan.
+        assertThat(m.get("solicitudesActivas")).isEqualTo(2L);
     }
 
     @Test
