@@ -38,7 +38,7 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
     List<Solicitud> findAllGrado();
 
     // ── Reportes de gestión (ReporteService) ──────────────────────────────
-    long countByEstadoNotIn(Collection<String> estados);
+    long countByTipoInAndEstadoIn(Collection<String> tipos, Collection<String> estados);
 
     long countByTipoAndFechaSolicitudBetween(String tipo, LocalDate desde, LocalDate hasta);
 
