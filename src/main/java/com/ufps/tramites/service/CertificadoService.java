@@ -76,6 +76,10 @@ public class CertificadoService {
             throw new IllegalStateException("Modalidad de envío inválida: " + modalidadEnvio);
         }
 
+        // Un recibo PENDIENTE_PAGO cuya fecha de vencimiento ya pasó deja de
+        // bloquear: se marca VENCIDA antes de validar (regla confirmada por Johan Bueno).
+        marcarVencidas(certificadoRepository.findByCedulaAndEstado(estudiante.getCedula(), "PENDIENTE_PAGO"));
+
         List<SolicitudCertificado> existentes = certificadoRepository
             .findByCedulaAndTipoCertificado(estudiante.getCedula(), tipoCertificado);
         boolean tieneVigente = existentes.stream()
@@ -170,10 +174,27 @@ public class CertificadoService {
         return resultado;
     }
 
+    /**
+     * Pasa a VENCIDA los PENDIENTE_PAGO cuya fechaVencimientoPago es anterior a
+     * hoy y los persiste. Solo toca los elementos de la lista recibida.
+     */
+    private void marcarVencidas(List<SolicitudCertificado> solicitudes) {
+        LocalDate hoy = LocalDate.now();
+        List<SolicitudCertificado> vencidas = solicitudes.stream()
+                .filter(s -> "PENDIENTE_PAGO".equals(s.getEstado())
+                        && s.getFechaVencimientoPago() != null
+                        && s.getFechaVencimientoPago().isBefore(hoy))
+                .collect(java.util.stream.Collectors.toList());
+        if (vencidas.isEmpty()) return;
+        vencidas.forEach(s -> s.setEstado("VENCIDA"));
+        certificadoRepository.saveAll(vencidas);
+    }
+
     // ── 2) HISTORIAL DEL ESTUDIANTE ───────────────────────────────────────────
 
     public List<Map<String, Object>> obtenerCertificadosPorCedula(String cedula) {
         List<SolicitudCertificado> solicitudes = certificadoRepository.findByCedula(cedula);
+        marcarVencidas(solicitudes);
         Usuario estudiante = usuarioRepository.findByCedula(cedula).orElse(null);
         List<Map<String, Object>> resultado = new ArrayList<>();
         for (SolicitudCertificado s : solicitudes) {
